@@ -2,8 +2,8 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#11101c"><meta name="description" content="اسپرینگ؛ جایی برای شکفتن گفتگوها">
-<title>SPRING MESSENGER</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+<meta name="theme-color" content="#0b1422"><meta name="description" content="SPRING Messenger؛ پیام‌رسانی امن و مدرن برای گفتگوهای خصوصی، گروه‌ها و ارتباطات اجتماعی.">
+<title>SPRING | پیام‌رسان رسمی</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
 </head>
 <body>
 <div id="toast" class="toast"></div>
@@ -11,7 +11,7 @@
   <div class="auth-art"><div class="orb"><span>✦</span></div><div class="float f1">گفت‌وگوهای واقعی</div><div class="float f2">لحظه‌هایت را منتشر کن</div><div class="float f3">فضای خودت را بساز</div></div>
   <div class="auth-card">
     <div class="brand"><span class="brand-mark">✦</span><span>SPRING</span></div>
-    <div class="auth-copy"><small>YOUR WORLD, YOUR PEOPLE</small><h1 id="auth-title">به اسپرینگ خوش آمدی</h1><p id="auth-sub">برای شروع ارتباط، وارد حساب خودت شو.</p></div>
+    <div class="auth-copy"><small>A BETTER WAY TO CONNECT</small><h1 id="auth-title">به اسپرینگ خوش آمدی</h1><p id="auth-sub">برای ادامه، وارد حساب کاربری خود شوید.</p></div>
     <form id="auth-form">
       <label id="name-label" class="hidden">نام نمایشی</label><input id="name" class="hidden" autocomplete="name" placeholder="نام و نام خانوادگی">
       <label>ایمیل یا نام کاربری</label><input id="email" required autocomplete="username" placeholder="name@example.com">
@@ -19,9 +19,9 @@
       <label id="username-label" class="hidden">نام کاربری</label><input id="username" class="hidden" placeholder="مثلاً matin_123" autocomplete="username">
       <button class="primary wide" id="auth-submit">ورود به اسپرینگ <span>↗</span></button>
     </form>
-    <div class="auth-switch"><span id="switch-text">حساب کاربری نداری؟</span><button id="switch-auth" type="button">ثبت‌نام کن</button></div>
+    <div class="auth-switch"><span id="switch-text">حساب کاربری ندارید؟</span><button id="switch-auth" type="button">ایجاد حساب</button></div>
     <div id="auth-error" class="error"></div>
-    <p class="tiny-note">با ساخت حساب، اطلاعاتت در فضای اختصاصی اسپرینگ ذخیره می‌شود.</p>
+    <p class="tiny-note">با استفاده از اسپرینگ، با دوستان و همکارانتان در ارتباط بمانید.</p>
   </div>
 </section>
 <div id="app" class="app hidden">
@@ -32,7 +32,7 @@
     <nav class="main-nav">
       <button class="nav-btn active" data-view="chats"><span>◌</span> گفتگوها <i id="chat-count">۰</i></button>
       <button class="nav-btn" data-view="feed"><span>✧</span> تایم‌لاین</button>
-      <button class="nav-btn" data-view="discover"><span>⌕</span> کشف کاربران</button>
+      <button class="nav-btn" data-view="discover"><span>⌕</span> یافتن مخاطب</button>
       <button class="nav-btn" data-view="profile"><span>◎</span> پروفایل من</button>
     </nav>
     <div class="side-label room-label">گفتگوهای اخیر <button id="refresh-rooms" title="بروزرسانی">↻</button></div>
@@ -40,15 +40,15 @@
     <div class="side-bottom"><button id="new-group" class="side-action">＋ ساخت گروه</button><button id="new-channel" class="side-action">✧ ساخت کانال</button><button id="logout" class="logout">خروج از حساب ↗</button></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div><small id="top-eyebrow">YOUR PRIVATE SPACE</small><h2 id="top-title">گفتگوهای تو</h2></div><div class="top-actions"><button id="mobile-new" title="گفتگوی جدید">＋</button><div class="top-avatar" id="top-avatar"></div></div></header>
+    <header class="topbar"><div><small id="top-eyebrow">YOUR PRIVATE SPACE</small><h2 id="top-title">گفتگوها</h2></div><div class="top-actions"><button id="mobile-new" title="گفتگوی جدید">＋</button><div class="top-avatar" id="top-avatar"></div></div></header>
     <section id="view-chats" class="view active">
       <div class="chat-layout">
         <div class="chat-list-panel"><div class="panel-heading"><div><b>پیام‌ها</b><small>ارتباط‌های تو در یک نگاه</small></div><button id="discover-shortcut">＋</button></div><div class="searchbox"><span>⌕</span><input id="chat-search" placeholder="جستجوی گفتگوها..."></div><div id="chat-list" class="chat-list"></div></div>
-        <div class="conversation" id="conversation"><div class="welcome"><div class="welcome-orb">✦</div><small>A LITTLE CLOSER</small><h1>ارتباط، از همین‌جا شروع می‌شود.</h1><p>یک گفتگو انتخاب کن یا کسی را پیدا کن تا اولین پیام را بفرستی.</p><button class="primary" id="discover-from-empty">کشف کاربران ↗</button></div></div>
+        <div class="conversation" id="conversation"><div class="welcome"><div class="welcome-orb">✦</div><small>A LITTLE CLOSER</small><h1>همه گفتگوهای شما، یک‌جا.</h1><p>برای مشاهده پیام‌ها، یک گفتگو را از فهرست انتخاب کنید یا گفتگوی جدیدی آغاز کنید.</p><button class="primary" id="discover-from-empty">یافتن مخاطب ↗</button></div></div>
       </div>
     </section>
     <section id="view-feed" class="view content-view"><div class="page-intro"><small>THE SOCIAL FLOW</small><h1>تایم‌لاین</h1><p>لحظه‌ها و فکرهایت را با دیگران به اشتراک بگذار.</p></div><div class="composer-card"><textarea id="post-text" maxlength="1200" placeholder="امروز چه چیزی در ذهنته؟"></textarea><div><span id="post-count">۰/۱۲۰۰</span><button class="primary" id="publish-post">انتشار پست ↗</button></div></div><div id="feed-list" class="feed-list"></div></section>
-    <section id="view-discover" class="view content-view"><div class="page-intro"><small>FIND YOUR PEOPLE</small><h1>کشف کاربران</h1><p>با نام یا نام کاربری، دوستانت را پیدا کن.</p></div><div class="searchbox discover-search"><span>⌕</span><input id="user-search" placeholder="نام یا @username را جست‌وجو کن"></div><div id="people-grid" class="people-grid"><div class="empty-card">برای پیدا کردن افراد، نامی را جست‌وجو کن.</div></div></section>
+    <section id="view-discover" class="view content-view"><div class="page-intro"><small>FIND YOUR PEOPLE</small><h1>یافتن مخاطب</h1><p>با نام یا نام کاربری، دوستانت را پیدا کن.</p></div><div class="searchbox discover-search"><span>⌕</span><input id="user-search" placeholder="نام یا @username را جست‌وجو کن"></div><div id="people-grid" class="people-grid"><div class="empty-card">برای پیدا کردن افراد، نامی را جست‌وجو کن.</div></div></section>
     <section id="view-profile" class="view content-view"><div class="page-intro"><small>YOUR IDENTITY</small><h1>پروفایل من</h1><p>فضای شخصی تو در اسپرینگ.</p></div><div id="profile-card" class="profile-card"></div></section>
   </main>
 </div>
