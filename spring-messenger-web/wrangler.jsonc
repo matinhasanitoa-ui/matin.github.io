@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "spring-messenger",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "spring_messenger_prod",
+      "database_id": "4d13ffc4-d021-4fea-b1e3-870a02680200",
+      "migrations_dir": "./migrations"
+    }
+  ],
+  "kv_namespaces": [
+    { "binding": "MEDIA", "id": "6207b871dbcb473faba397f55bc12bbf" }
+  ],
+  "durable_objects": {
+    "bindings": [ { "name": "ROOMS", "class_name": "RealtimeHub" } ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RealtimeHub"] },
+    { "tag": "v2" }
+  ]
+}
