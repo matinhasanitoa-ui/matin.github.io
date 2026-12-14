@@ -244,10 +244,10 @@ export default {
       }
       const filename = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
       if (!["index.html", "style.css", "app.js"].includes(filename)) return new Response("Not found", { status: 404 });
-      const asset = await fetch(ACCOUNT_STATIC + filename, { cf: { cacheTtl: 300, cacheEverything: true } });
-      if (!asset.ok) return new Response("Static file unavailable", { status: 502 });
+      const asset = await env.MEDIA.get("static/" + filename, "text");
+      if (asset === null) return new Response("Static file unavailable", { status: 404 });
       const type = filename.endsWith(".html") ? "text/html; charset=utf-8" : filename.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8";
-      return new Response(asset.body, { headers: { "content-type": type, "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
+      return new Response(asset, { headers: { "content-type": type, "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
     } catch (error) {
       console.error(error);
       return fail(error?.message || "خطای داخلی سرور.", error?.message === "برای ادامه وارد حساب شوید." ? 401 : 500);
