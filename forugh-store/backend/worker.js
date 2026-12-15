@@ -59,7 +59,74 @@ function cleanText(value, max) {
 }
 function validSlug(value) { return /^[a-z0-9][a-z0-9-]{1,59}$/i.test(value); }
 
-async function requireKey(request, env, keyName) {
+
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+function decodeJwtPart(value) {
+  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
+}
+async function verifySupabaseToken(request, env) {
+  const header = request.headers.get("authorization") || "";
+  const token = header.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+  const parts = token.split(".");
+  if (parts.length !== 3 || !env.SUPABASE_URL) return null;
+  let jwtHeader, claims;
+  try {
+    jwtHeader = decodeJwtPart(parts[0]);
+    claims = decodeJwtPart(parts[1]);
+  } catch { return null; }
+  if (!["ES256", "RS256"].includes(jwtHeader.alg) || !jwtHeader.kid) return null;
+  const issuerBase = String(env.SUPABASE_URL).replace(/\/$/, "");
+  if (claims.iss !== issuerBase + "/auth/v1" || claims.aud !== "authenticated") return null;
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(claims.exp) || claims.exp <= now || (claims.nbf && claims.nbf > now)) return null;
+  if (typeof claims.sub !== "string" || !/^[0-9a-f-]{36}$/i.test(claims.sub)) return null;
+  try {
+    const jwksResponse = await fetch(issuerBase + "/auth/v1/.well-known/jwks.json", {
+      headers: { "accept": "application/json" },
+      cf: { cacheTtl: 300, cacheEverything: true }
+    });
+    if (!jwksResponse.ok) return null;
+    const jwks = await jwksResponse.json();
+    const jwk = (jwks.keys || []).find(key => key.kid === jwtHeader.kid && key.alg === jwtHeader.alg);
+    if (!jwk) return null;
+    const algorithm = jwtHeader.alg === "ES256"
+      ? { name: "ECDSA", namedCurve: "P-256" }
+      : { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+    const key = await crypto.subtle.importKey("jwk", jwk, algorithm, false, ["verify"]);
+    const verifyAlgorithm = jwtHeader.alg === "ES256"
+      ? { name: "ECDSA", hash: "SHA-256" }
+      : { name: "RSASSA-PKCS1-v1_5" };
+    const signingInput = new TextEncoder().encode(parts[0] + "." + parts[1]);
+    const signature = decodeBase64Url(parts[2]);
+    const valid = await crypto.subtle.verify(verifyAlgorithm, key, signature, signingInput);
+    return valid ? claims : null;
+  } catch {
+    return null;
+  }
+}
+async function requireDeveloper(request, env) {
+  const claims = await verifySupabaseToken(request, env);
+  if (!claims) return null;
+  const email = cleanText(claims.email || "", 254).toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  const displayName = cleanText(claims.user_metadata?.full_name || claims.user_metadata?.name || email.split("@")[0], 80);
+  const userId = id();
+  await env.DB.prepare(
+    "INSERT INTO users(id,email,display_name,role,status,auth_provider,auth_subject) VALUES(?,?,?,'developer','active','supabase',?) " +
+    "ON CONFLICT(auth_provider,auth_subject) DO UPDATE SET email=excluded.email, display_name=excluded.display_name"
+  ).bind(userId, email, displayName, claims.sub).run();
+  return await env.DB.prepare(
+    "SELECT id,email,display_name,role,status FROM users WHERE auth_provider='supabase' AND auth_subject=?"
+  ).bind(claims.sub).first();
+}
+\nasync function requireKey(request, env, keyName) {
   const expected = env[keyName];
   const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   return !!expected && safeEqual(supplied, expected);
@@ -106,8 +173,39 @@ export default {
         return response({items:rows.results || [],page,per_page:24},200,{...cors,"cache-control":"public, max-age=30, s-maxage=60"});
       }
       if (url.pathname === "/api/submit" && request.method === "POST") {
-        // Fail closed until per-user sessions replace the unsafe shared developer token.
-        return response({error:"developer_auth_not_configured"},503,cors);
+        if (!env.SUPABASE_URL) return response({error:"auth_provider_not_configured"},503,cors);
+        const developer = await requireDeveloper(request, env);
+        if (!developer || developer.status !== "active" || developer.role !== "developer") {
+          return response({error:"developer_auth_required"},401,cors);
+        }
+        const bodyResult = await readLimitedBody(request, 16384);
+        if (bodyResult.error) return response({error:bodyResult.error},413,cors);
+        let body;
+        try { body = JSON.parse(bodyResult.text || "{}"); }
+        catch { return response({error:"invalid_json"},400,cors); }
+        const name = cleanText(body.name, 80);
+        const summary = cleanText(body.summary, 180);
+        const description = cleanText(body.description || "", 4000);
+        const category = cleanText(body.category, 12);
+        const platform = cleanText(body.platform, 12);
+        const version = cleanText(body.version, 32);
+        const slug = cleanText(body.slug, 60).toLowerCase();
+        if (!name || !summary || !version || !validSlug(slug) ||
+            !["game","app","tool"].includes(category) ||
+            !["android","windows","web","other"].includes(platform)) {
+          return response({error:"invalid_product_metadata"},400,cors);
+        }
+        const productId = id();
+        try {
+          await env.DB.prepare(
+            "INSERT INTO products(id,slug,name,summary,description,category,platform,version,developer_id,status) VALUES(?,?,?,?,?,?,?,?,?,'pending')"
+          ).bind(productId,slug,name,summary,description,category,platform,version,developer.id).run();
+        } catch (error) {
+          if (String(error).toLowerCase().includes("unique")) return response({error:"slug_already_exists"},409,cors);
+          throw error;
+        }
+        await audit(env,"product.submitted",productId,{developer_id:developer.id});
+        return response({ok:true,id:productId,status:"pending"},201,cors);
       }
       if (url.pathname === "/api/admin/products" && request.method === "GET") {
         if (!await requireKey(request,env,"ADMIN_API_TOKEN")) return response({error:"admin_auth_required"},401,cors);
