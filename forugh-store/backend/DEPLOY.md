@@ -20,6 +20,7 @@
 - `GET /health` — readiness response; executes a harmless `SELECT 1` against D1 and returns `database: ready` when the binding responds. The code is deployed, but the public HTTP response still needs an end-to-end browser/client check.
 - `GET /api/products?q=&category=&page=` — approved products only; supported categories: `game`, `app`, `tool`.
 - `POST /api/submit` — pending product metadata submission; requires `DEVELOPER_SUBMIT_TOKEN` and an active developer row in D1.
+- `GET /api/admin/products?page=1` — returns up to 50 oldest pending submissions; requires `ADMIN_API_TOKEN` in the `Authorization: Bearer ...` header.
 - `POST /api/admin/products/:uuid/approve` or `reject` — requires `ADMIN_API_TOKEN`.
 
 ## Not yet production-ready
@@ -46,7 +47,8 @@ The following capabilities are NOT active and must not be represented as working
 
 ## Safety and operational notes
 
-- The current `/health` endpoint confirms that the Worker can respond; it is not a full database-readiness check.
+- `/health` now runs a D1 `SELECT 1` readiness probe. It does not validate the full schema or every API route.
+- The moderation queue is an API foundation only; there is still no admin UI, and the shared admin token must never be placed in browser JavaScript.
 - The storefront currently has no approved products, so an empty catalog is expected until a developer submission and admin approval flow exists.
 - Cloudflare deployment status `success` confirms deployment completion, not that every browser interaction or external request has passed end-to-end testing.
 - DDoS resistance is layered, not absolute. Never promise zero downtime.
