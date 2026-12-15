@@ -20,7 +20,7 @@
 
 - `GET /health` — readiness response; executes a harmless `SELECT 1` against D1 and returns `database: ready` when the binding responds. Verified live on 2026-12-15: the endpoint returned `ok: true` and `database: ready`.
 - `GET /api/products?q=&category=&page=` — approved products only; supported categories: `game`, `app`, `tool`.
-- `POST /api/submit` — pending product metadata submission; requires `DEVELOPER_SUBMIT_TOKEN` and an active developer row in D1.
+- `POST /api/submit` — intentionally returns `503 developer_auth_not_configured` until real per-user authentication and server-side developer sessions are implemented. Do not enable the old shared-token flow.
 - `GET /api/admin/products?page=1` — returns up to 50 oldest pending submissions; requires `ADMIN_API_TOKEN` in the `Authorization: Bearer ...` header.
 - `POST /api/admin/products/:uuid/approve` or `reject` — requires `ADMIN_API_TOKEN`.
 
@@ -33,13 +33,13 @@ The following capabilities are NOT active and must not be represented as working
 3. No public binary upload endpoint and no APK/EXE download pipeline.
 4. No private R2 quarantine bucket or malware scanning pipeline.
 5. No payment, purchase, or monetization system.
-6. Developer/admin token secrets have not been provisioned; submission and moderation endpoints therefore fail closed.
+6. Developer submissions are intentionally disabled (`503`) until per-user authentication is implemented. The admin moderation endpoints remain token-protected and fail closed because `ADMIN_API_TOKEN` has not been provisioned.
 7. The Pages project is deployed by direct upload and is not yet connected to GitHub automatic deployments. The source of truth is the GitHub repository.
 
 ## Required before public launch
 
 1. Configure identity-based authentication (Cloudflare Access or a dedicated provider) with MFA for administrators. Do not rely on a shared browser-side token.
-2. Provision separate high-entropy `ADMIN_API_TOKEN` and `DEVELOPER_SUBMIT_TOKEN` secrets only after the authenticated server-side workflows are implemented. Never expose them in frontend JavaScript or commit them.
+2. Keep developer submission disabled until it uses verified per-user sessions. Provision a high-entropy `ADMIN_API_TOKEN` only for a server-side admin workflow; never expose it in frontend JavaScript or commit it.
 3. Implement audited developer onboarding, account suspension, role assignment, and short-lived sessions.
 4. If file hosting is needed, obtain explicit billing approval before enabling paid R2. Keep uploaded files private in quarantine; add malware scanning and manual review before publication. Do not enable public `r2.dev` access.
 5. Configure and test WAF managed rules, rate limits, bot protections, alerting, backups, and recovery procedures. Verify plan availability and test rules in log/simulate mode before blocking.
@@ -52,5 +52,6 @@ The following capabilities are NOT active and must not be represented as working
 - The moderation queue is an API foundation only; there is still no admin UI, and the shared admin token must never be placed in browser JavaScript.
 - The storefront currently has no approved products, so an empty catalog is expected until a developer submission and admin approval flow exists.
 - The pending-moderation API route is deployed, but it has not been exercised with an admin credential because no admin token is provisioned.
+- `POST /api/submit` was deliberately changed to fail closed with HTTP 503; the earlier shared-token plus caller-supplied developer ID design was not safe for a public launch.
 - Cloudflare deployment status `success` confirms deployment completion, not that every browser interaction or external request has passed end-to-end testing.
 - DDoS resistance is layered, not absolute. Never promise zero downtime.
