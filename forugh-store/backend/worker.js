@@ -70,9 +70,10 @@ export default {
       }
       if (url.pathname === "/api/submit" && request.method === "POST") {
         if (!await requireKey(request,env,"DEVELOPER_SUBMIT_TOKEN")) return response({error:"developer_auth_required"},401,cors);
-        const length = Number(request.headers.get("content-length") || 0);
-        if (length > 16384) return response({error:"payload_too_large"},413,cors);
-        const data = await request.json().catch(()=>null);
+        const rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > 16384) return response({error:"payload_too_large"},413,cors);
+        let data = null;
+        try { data = JSON.parse(rawBody); } catch { return response({error:"invalid_json"},400,cors); }
         if (!data || typeof data !== "object") return response({error:"invalid_json"},400,cors);
         const name = cleanText(data.name,80), summary = cleanText(data.summary,180);
         const category = cleanText(data.category,12), platform = cleanText(data.platform,12);
@@ -82,6 +83,8 @@ export default {
           return response({error:"invalid_fields"},400,cors);
         const developerId = cleanText(data.developer_id,80);
         if (!developerId) return response({error:"developer_id_required"},400,cors);
+        const developer = await env.DB.prepare("SELECT id FROM users WHERE id=? AND role='developer' AND status='active'").bind(developerId).first();
+        if (!developer) return response({error:"active_developer_required"},403,cors);
         const productId = id();
         try {
           await env.DB.prepare("INSERT INTO products(id,slug,name,summary,description,category,platform,version,developer_id,status) VALUES(?,?,?,?,?,?,?,?,?,'pending')")
