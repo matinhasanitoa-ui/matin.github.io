@@ -18,6 +18,41 @@ function safeEqual(a, b) {
   return out === 0;
 }
 function id() { return crypto.randomUUID(); }
+
+async function readLimitedBody(request, limit) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > limit) return { error: "payload_too_large" };
+  if (!request.body) return { text: "" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        return { error: "payload_too_large" };
+      }
+      chunks.push(part.value);
+    }
+  } catch {
+    return { error: "body_read_failed" };
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { error: "invalid_utf8" };
+  }
+}
+
 function cleanText(value, max) {
   if (typeof value !== "string") return "";
   return value.trim().replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max);
@@ -71,6 +106,8 @@ export default {
         return response({items:rows.results || [],page,per_page:24},200,{...cors,"cache-control":"public, max-age=30, s-maxage=60"});
       }
       if (url.pathname === "/api/submit" && request.method === "POST") {
+        // Fail closed until per-user sessions replace the unsafe shared developer token.
+        return response({error:"developer_auth_not_configured"},503,cors);
         if (!await requireKey(request,env,"DEVELOPER_SUBMIT_TOKEN")) return response({error:"developer_auth_required"},401,cors);
         if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return response({error:"content_type_must_be_json"},415,cors);
         const body = await readLimitedBody(request,16384);
