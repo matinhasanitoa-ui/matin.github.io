@@ -21,5 +21,31 @@
 </main><footer class="wrap foot" id="about"><span>© 2026 FORUGH STORE — تمامی حقوق محفوظ است.</span><span>ساخته‌شده توسط استودیو فروغ و متین حسنی</span></footer>
 <div id="toast" style="position:fixed;bottom:20px;left:20px;right:20px;max-width:420px;margin:auto;background:#202d49;border:1px solid #4ce5f255;padding:13px 17px;border-radius:13px;display:none;font-size:12px;z-index:9"></div>
 <script>
-let cat='همه';function setCat(el){document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));el.classList.add('active');cat=el.dataset.cat;render()}function render(){const q=document.getElementById('q').value.trim().toLowerCase();document.getElementById('grid').innerHTML='<div class="empty">هنوز محصول تأییدشده‌ای منتشر نشده است.<br>پس از راه‌اندازی بک‌اند، محصولات واقعی اینجا نمایش داده می‌شوند.</div>'}function toast(s){const t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.display='none',3500)}render();
+const API='https://forugh-store-api.matinhasani-toa.workers.dev';
+let cat='همه', timer;
+function setCat(el){document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));el.classList.add('active');cat=el.dataset.cat;render()}
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.display='none',3500)}
+function node(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+async function render(){
+ const grid=document.getElementById('grid'), q=document.getElementById('q').value.trim();
+ grid.replaceChildren(node('div','empty','در حال دریافت محصولات تأییدشده...'));
+ const params=new URLSearchParams();if(q)params.set('q',q);
+ const map={'بازی':'game','اپلیکیشن':'app','ابزار':'tool'};if(map[cat])params.set('category',map[cat]);
+ try{
+  const res=await fetch(API+'/api/products?'+params.toString(),{headers:{'accept':'application/json'}});
+  if(!res.ok)throw new Error('api');
+  const data=await res.json();grid.replaceChildren();
+  if(!Array.isArray(data.items)||!data.items.length){grid.append(node('div','empty','هنوز محصول تأییدشده‌ای منتشر نشده است.'));return}
+  for(const p of data.items){
+   const card=node('article','card'), icon=node('div','appicon',(p.name||'F').slice(0,1).toUpperCase());
+   if(p.icon_url){const img=document.createElement('img');img.src=p.icon_url;img.alt='';img.loading='lazy';img.referrerPolicy='no-referrer';img.style='width:58px;height:58px;border-radius:17px;object-fit:cover';icon.replaceChildren(img)}
+   card.append(icon,node('h3','',p.name||'محصول'),node('div','meta',(p.platform||'')+' • نسخه '+(p.version||'—')),node('p','desc',p.summary||'بدون توضیحات'));
+   const foot=node('div','cardfoot');foot.append(node('span','tag','تأییدشده'));
+   const btn=node('button','download','جزئیات');btn.type='button';btn.addEventListener('click',()=>toast('جزئیات و دریافت فایل پس از تکمیل سامانه انتشار فعال می‌شود.'));
+   foot.append(btn);card.append(foot);grid.append(card);
+  }
+ }catch(e){grid.replaceChildren(node('div','empty','ارتباط با سرویس فروشگاه برقرار نشد. لطفاً بعداً دوباره تلاش کن.'))}
+}
+document.getElementById('q').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(render,300)});
+render();
 </script></body></html>
