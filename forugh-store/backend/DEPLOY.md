@@ -17,7 +17,7 @@
 
 ## API
 
-- `GET /health` — process-level health response. This endpoint does not currently run a database query.
+- `GET /health` — readiness response; executes a harmless `SELECT 1` against D1 and returns `database: ready` when the binding responds. The code is deployed, but the public HTTP response still needs an end-to-end browser/client check.
 - `GET /api/products?q=&category=&page=` — approved products only; supported categories: `game`, `app`, `tool`.
 - `POST /api/submit` — pending product metadata submission; requires `DEVELOPER_SUBMIT_TOKEN` and an active developer row in D1.
 - `POST /api/admin/products/:uuid/approve` or `reject` — requires `ADMIN_API_TOKEN`.
