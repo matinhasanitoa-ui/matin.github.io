@@ -52,7 +52,9 @@ export default {
     }
     try {
       if (url.pathname === "/health" && request.method === "GET") {
-        return response({ok:true,service:"forugh-store-api",time:new Date().toISOString()},200,{...cors,"cache-control":"no-store"});
+        // Readiness check: verify the D1 binding can execute a harmless query.
+        await env.DB.prepare("SELECT 1 AS ready").first();
+        return response({ok:true,service:"forugh-store-api",database:"ready",time:new Date().toISOString()},200,{...cors,"cache-control":"no-store"});
       }
       if (url.pathname === "/api/products" && request.method === "GET") {
         const category = cleanText(url.searchParams.get("category") || "", 12);
