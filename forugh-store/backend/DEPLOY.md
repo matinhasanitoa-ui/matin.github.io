@@ -51,6 +51,6 @@ The following capabilities are NOT active and must not be represented as working
 - `/health` now runs a D1 `SELECT 1` readiness probe. It does not validate the full schema or every API route.
 - The moderation queue is an API foundation only; there is still no admin UI, and the shared admin token must never be placed in browser JavaScript.
 - The storefront currently has no approved products, so an empty catalog is expected until a developer submission and admin approval flow exists.
-- The new pending-moderation API route is deployed, but it has not been exercised with an admin credential because no admin token is provisioned.
+- The pending-moderation API route is deployed, but it has not been exercised with an admin credential because no admin token is provisioned.
 - Cloudflare deployment status `success` confirms deployment completion, not that every browser interaction or external request has passed end-to-end testing.
 - DDoS resistance is layered, not absolute. Never promise zero downtime.
