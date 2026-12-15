@@ -4,6 +4,7 @@
 
 - Cloudflare Pages project: `forugh-store`
 - Latest production deployment observed: `https://d50583f7.forugh-store.pages.dev`
+- Canonical storefront hostname: `https://forugh-store.pages.dev`
 - Previous confirmed deployment: `https://eda05e12.forugh-store.pages.dev`
 - Cloudflare Worker: `forugh-store-api`
 - Worker URL: `https://forugh-store-api.matinhasani-toa.workers.dev`
@@ -12,12 +13,12 @@
 - D1 schema: applied. Direct read-only query verified the tables `audit_log`, `products`, `reviews`, and `users` (plus Cloudflare's internal `_cf_KV`).
 - D1 smoke test: successful. Current approved product count at verification: 0.
 - Worker architecture check: workers.dev enabled; D1 resource binding named `DB` is present.
-- Pages deployment status: latest deployment stage reported `success`.
-- CORS allowlist is configured for the stable Pages hostname and the confirmed versioned Pages hostname.
+- Pages deployment status: latest deployment stage reported `success`; canonical hostname was fetched successfully and returned the Persian storefront.
+- CORS allowlist is configured for the canonical Pages hostname and the latest confirmed production deployment hostname.
 
 ## API
 
-- `GET /health` — readiness response; executes a harmless `SELECT 1` against D1 and returns `database: ready` when the binding responds. The code is deployed, but the public HTTP response still needs an end-to-end browser/client check.
+- `GET /health` — readiness response; executes a harmless `SELECT 1` against D1 and returns `database: ready` when the binding responds. Verified live on 2026-12-15: the endpoint returned `ok: true` and `database: ready`.
 - `GET /api/products?q=&category=&page=` — approved products only; supported categories: `game`, `app`, `tool`.
 - `POST /api/submit` — pending product metadata submission; requires `DEVELOPER_SUBMIT_TOKEN` and an active developer row in D1.
 - `GET /api/admin/products?page=1` — returns up to 50 oldest pending submissions; requires `ADMIN_API_TOKEN` in the `Authorization: Bearer ...` header.
@@ -50,5 +51,6 @@ The following capabilities are NOT active and must not be represented as working
 - `/health` now runs a D1 `SELECT 1` readiness probe. It does not validate the full schema or every API route.
 - The moderation queue is an API foundation only; there is still no admin UI, and the shared admin token must never be placed in browser JavaScript.
 - The storefront currently has no approved products, so an empty catalog is expected until a developer submission and admin approval flow exists.
+- The new pending-moderation API route is deployed, but it has not been exercised with an admin credential because no admin token is provisioned.
 - Cloudflare deployment status `success` confirms deployment completion, not that every browser interaction or external request has passed end-to-end testing.
 - DDoS resistance is layered, not absolute. Never promise zero downtime.
