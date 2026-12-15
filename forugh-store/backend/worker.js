@@ -108,31 +108,6 @@ export default {
       if (url.pathname === "/api/submit" && request.method === "POST") {
         // Fail closed until per-user sessions replace the unsafe shared developer token.
         return response({error:"developer_auth_not_configured"},503,cors);
-        if (!await requireKey(request,env,"DEVELOPER_SUBMIT_TOKEN")) return response({error:"developer_auth_required"},401,cors);
-        if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return response({error:"content_type_must_be_json"},415,cors);
-        const body = await readLimitedBody(request,16384);
-        if (body.error === "payload_too_large") return response({error:"payload_too_large"},413,cors);
-        if (body.error) return response({error:body.error},400,cors);
-        let data = null;
-        try { data = JSON.parse(body.text); } catch { return response({error:"invalid_json"},400,cors); }
-        if (!data || typeof data !== "object" || Array.isArray(data)) return response({error:"invalid_json"},400,cors);
-        const name = cleanText(data.name,80), summary = cleanText(data.summary,180);
-        const category = cleanText(data.category,12), platform = cleanText(data.platform,12);
-        const version = cleanText(data.version,24), slug = cleanText(data.slug,60).toLowerCase();
-        if (!name || !summary || !version || !/^[a-z0-9][a-z0-9-]{1,59}$/.test(slug) ||
-            !["game","app","tool"].includes(category) || !["android","windows","web","other"].includes(platform))
-          return response({error:"invalid_fields"},400,cors);
-        const developerId = cleanText(data.developer_id,80);
-        if (!developerId) return response({error:"developer_id_required"},400,cors);
-        const developer = await env.DB.prepare("SELECT id FROM users WHERE id=? AND role='developer' AND status='active'").bind(developerId).first();
-        if (!developer) return response({error:"active_developer_required"},403,cors);
-        const productId = id();
-        try {
-          await env.DB.prepare("INSERT INTO products(id,slug,name,summary,description,category,platform,version,developer_id,status) VALUES(?,?,?,?,?,?,?,?,?,'pending')")
-            .bind(productId,slug,name,summary,cleanText(data.description,4000),category,platform,version,developerId).run();
-        } catch { return response({error:"submission_conflict_or_invalid_developer"},409,cors); }
-        await audit(env,"product.submitted",productId,{category,platform});
-        return response({ok:true,id:productId,status:"pending"},201,cors);
       }
       if (url.pathname === "/api/admin/products" && request.method === "GET") {
         if (!await requireKey(request,env,"ADMIN_API_TOKEN")) return response({error:"admin_auth_required"},401,cors);
