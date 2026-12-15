@@ -1,6 +1,10 @@
 # FORUGH STORE API — deployment
 
 ## Created infrastructure
+- Worker deployed: `forugh-store-api`
+- Worker URL: `https://forugh-store-api.matinhasani-toa.workers.dev`
+- Health endpoint: `https://forugh-store-api.matinhasani-toa.workers.dev/health`
+- D1 schema has been applied successfully; tables and indexes are created.
 - D1 database: `forugh_store_prod`
 - Database ID: `01c51687-6db3-413c-86df-b9d3cad62a7c`
 - Jurisdiction: EU; read replication: auto.
