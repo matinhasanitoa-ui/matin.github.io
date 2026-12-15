@@ -72,11 +72,13 @@ export default {
       }
       if (url.pathname === "/api/submit" && request.method === "POST") {
         if (!await requireKey(request,env,"DEVELOPER_SUBMIT_TOKEN")) return response({error:"developer_auth_required"},401,cors);
-        const rawBody = await request.text();
-        if (new TextEncoder().encode(rawBody).byteLength > 16384) return response({error:"payload_too_large"},413,cors);
+        if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return response({error:"content_type_must_be_json"},415,cors);
+        const body = await readLimitedBody(request,16384);
+        if (body.error === "payload_too_large") return response({error:"payload_too_large"},413,cors);
+        if (body.error) return response({error:body.error},400,cors);
         let data = null;
-        try { data = JSON.parse(rawBody); } catch { return response({error:"invalid_json"},400,cors); }
-        if (!data || typeof data !== "object") return response({error:"invalid_json"},400,cors);
+        try { data = JSON.parse(body.text); } catch { return response({error:"invalid_json"},400,cors); }
+        if (!data || typeof data !== "object" || Array.isArray(data)) return response({error:"invalid_json"},400,cors);
         const name = cleanText(data.name,80), summary = cleanText(data.summary,180);
         const category = cleanText(data.category,12), platform = cleanText(data.platform,12);
         const version = cleanText(data.version,24), slug = cleanText(data.slug,60).toLowerCase();
