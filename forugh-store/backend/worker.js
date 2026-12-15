@@ -22,7 +22,7 @@ function cleanText(value, max) {
   if (typeof value !== "string") return "";
   return value.trim().replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max);
 }
-function validSlug(value) { return /^[a-z0-9][a-z0-9-]{1, sixty}$/i.test(value); }
+function validSlug(value) { return /^[a-z0-9][a-z0-9-]{1,59}$/i.test(value); }
 
 async function requireKey(request, env, keyName) {
   const expected = env[keyName];
