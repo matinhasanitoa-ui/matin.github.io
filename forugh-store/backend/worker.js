@@ -95,6 +95,14 @@ export default {
         await audit(env,"product.submitted",productId,{category,platform});
         return response({ok:true,id:productId,status:"pending"},201,cors);
       }
+      if (url.pathname === "/api/admin/products" && request.method === "GET") {
+        if (!await requireKey(request,env,"ADMIN_API_TOKEN")) return response({error:"admin_auth_required"},401,cors);
+        const page = Math.max(1, Math.min(100, Number(url.searchParams.get("page") || 1) || 1));
+        const rows = await env.DB.prepare(
+          "SELECT id,slug,name,summary,description,category,platform,version,developer_id,created_at FROM products WHERE status='pending' ORDER BY created_at ASC LIMIT 50 OFFSET ?"
+        ).bind((page-1)*50).all();
+        return response({items:rows.results || [],page,per_page:50},200,{...cors,"cache-control":"no-store"});
+      }
       if (url.pathname.startsWith("/api/admin/") && request.method === "POST") {
         if (!await requireKey(request,env,"ADMIN_API_TOKEN")) return response({error:"admin_auth_required"},401,cors);
         const match = url.pathname.match(/^\/api\/admin\/products\/([0-9a-f-]{36})\/(approve|reject)$/i);
